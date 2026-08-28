@@ -1,0 +1,97 @@
+### SpendWise — Full Demo Flow
+### Requires the "REST Client" extension in VS Code (by Huachao Mao).
+### Click "Send Request" above each block, top to bottom, in order.
+### All requests go through the API Gateway on port 8080.
+
+@baseUrl = http://localhost:8080
+
+### 1. Register a new user (Auth Service)
+# This returns a JWT token in the response — copy it and paste it into
+# the @token variable below before running the next requests.
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "username": "krishna",
+  "password": "pass123",
+  "role": "USER"
+}
+
+### --- After running the request above, copy the "token" value from the
+### --- response into the line below (keep the quotes off, just the raw string).
+@token = PASTE_YOUR_TOKEN_HERE
+
+### 2. (Alternative) Login instead of register, if the user already exists
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "krishna",
+  "password": "pass123"
+}
+
+### 3. Create a category (Category Service)
+POST {{baseUrl}}/api/categories
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "name": "Food"
+}
+
+### 4. Create a second category, for variety
+POST {{baseUrl}}/api/categories
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "name": "Travel"
+}
+
+### 5. List all categories
+GET {{baseUrl}}/api/categories
+Authorization: Bearer {{token}}
+
+### 6. Log an expense against category 1 (Food)
+### This triggers the Expense -> Category inter-service call:
+### Expense Service calls Category Service to validate categoryId=1 exists.
+POST {{baseUrl}}/api/expenses
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "userId": "krishna",
+  "amount": 250.00,
+  "date": "2026-08-26",
+  "categoryId": 1,
+  "description": "Lunch with team"
+}
+
+### 7. Log a second expense against category 2 (Travel)
+POST {{baseUrl}}/api/expenses
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "userId": "krishna",
+  "amount": 1200.50,
+  "date": "2026-08-25",
+  "categoryId": 2,
+  "description": "Cab to campus"
+}
+
+### 8. Get all expenses for krishna (resolves category names too)
+GET {{baseUrl}}/api/expenses/user/krishna
+Authorization: Bearer {{token}}
+
+### 9. Generate a report for krishna
+### This triggers the Report -> Expense inter-service call:
+### Report Service calls Expense Service's internal endpoint, sums the
+### amounts, and persists + returns the summary.
+### Together with step 6/7, this completes Expense -> Category -> Report.
+POST {{baseUrl}}/api/reports/generate/krishna
+Authorization: Bearer {{token}}
+
+### 10. Get report history for krishna
+GET {{baseUrl}}/api/reports/user/krishna
+Authorization: Bearer {{token}}

@@ -1,0 +1,23 @@
+# Maven build output (every module)
+target/
+
+# IDE files
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Java
+*.class
+
+# Docker (local override files, if you ever add one)
+docker-compose.override.yml
