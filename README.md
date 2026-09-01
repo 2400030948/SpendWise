@@ -2,6 +2,8 @@
 
 Microservices project for 24SDCS03A/R SOA Programming and Microservices.
 
+GitHub repository: <https://github.com/2400030948/spendwise>
+
 ## Architecture
 
 | Service           | Port | Responsibility                                              |
@@ -106,10 +108,63 @@ Expense Service's Feign client calls `category-service` by name, so
 `spring-cloud-starter-loadbalancer` round-robins between the two instances
 automatically — no code change needed.
 
+## Docker / Deployment
+
+The project ships with a multi-service `docker-compose.yml` and one `Dockerfile`
+per service at the repository root. The full stack — **all 6 services
+(Eureka Server, API Gateway, Auth, Category, Expense, Report) — has been built
+and verified end-to-end via `docker compose up --build`**, with a complete
+`register → create category → log expense → generate report` chain returning
+`HTTP 201 Created` and a JWT-issued token through the gateway on port 8080.
+
+```bash
+# Build all images and bring up every container in the background
+docker compose up --build -d
+
+# Confirm everything is healthy
+docker ps
+
+# Tail a service's logs (e.g. auth-service)
+docker logs auth-service --tail 50
+```
+
+All services join the `spendwise-net` bridge network and reach each other by
+service name (`eureka-server`, `category-service`, `expense-service`,
+`report-service`, `auth-service`, `api-gateway`) — Docker's internal DNS
+resolves these automatically, so no host/port is hardcoded anywhere.
+
+### Networking fix applied during Docker verification
+
+During the first Docker run the gateway returned HTTP 500 on every routed
+request. Root cause: each service's `application.yml` contained a hardcoded
+`eureka.instance.ip-address: 127.0.0.1`, which made each service register
+itself with Eureka at **its own container's loopback address** instead of a
+reachable bridge-network IP. The gateway then tried to open a connection to
+`127.0.0.1:<port>` from inside the gateway container and got connection
+refused.
+
+The fix (committed to all five client-service `application.yml` files):
+
+- Removed `eureka.instance.ip-address: 127.0.0.1` entirely so Spring Cloud
+  resolves and advertises the container's real bridge IP automatically.
+- Changed `eureka.client.service-url.defaultZone` from
+  `http://localhost:8761/eureka/` to `http://eureka-server:8761/eureka/`,
+  because `localhost` inside a container resolves to that container itself,
+  not the Eureka container. Using `eureka-server` (the Docker Compose service
+  name) lets Docker's internal DNS resolve it correctly. The compose file
+  also injects `EUREKA_CLIENT_SERVICEURL_DEFAULTZONE` as an env var, which
+  takes precedence over the YAML default as a belt-and-braces measure.
+
+After this fix, every container registers with Eureka as
+`DiscoveryClient_<SERVICE>/<container-id>:<service>:<port>` (e.g.
+`DiscoveryClient_AUTH-SERVICE/c282eeee7dd4:auth-service:8081`) and Eureka
+returns a `204 No Content` registration status for each one.
+
 ## What's not implemented (out of scope for the course project)
 
-- Docker/Kubernetes deployment manifests (task says "Deploy system" — add a
-  `Dockerfile` per service if your rubric requires containerization)
+- Kubernetes manifests (Helm charts / Deployments / Services) — Docker Compose
+  is the orchestration provided; K8s can be layered on top using the existing
+  Dockerfiles
 - Centralized config server (Spring Cloud Config) — each service has its own
   `application.yml` instead
 - Circuit breakers / resilience (Resilience4j) between services
