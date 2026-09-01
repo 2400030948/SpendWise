@@ -22,10 +22,15 @@ spring:
 eureka:
   client:
     service-url:
-      defaultZone: http://localhost:8761/eureka/
+      # Docker service DNS resolves "eureka-server" to the eureka container.
+      # The compose file also injects EUREKA_CLIENT_SERVICEURL_DEFAULTZONE
+      # as an env var, which takes precedence over this default.
+      defaultZone: http://eureka-server:8761/eureka/
   instance:
     prefer-ip-address: true
-    ip-address: 127.0.0.1
+    # Do NOT hardcode ip-address: 127.0.0.1 here. Inside Docker that makes
+    # the service register itself at the loopback of its own container, so
+    # other containers (api-gateway) cannot reach it via Eureka.
 
 jwt:
   secret: "spendwise-super-secret-key-change-me-1234567890abcdef"
