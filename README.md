@@ -118,11 +118,11 @@ and verified end-to-end via `docker compose up --build`**, with a complete
 `HTTP 201 Created` and a JWT-issued token through the gateway on port 8080.
 
 ```bash
-# Build all images and bring up every container in the background
-docker compose up --build -d
+# On a fresh demo stack (recreating containers resets the in-memory H2 databases):
+docker compose up --wait
 
-# Confirm everything is healthy
-docker ps
+# Confirm service health
+docker compose ps
 
 # Tail a service's logs (e.g. auth-service)
 docker logs auth-service --tail 50
@@ -159,6 +159,13 @@ After this fix, every container registers with Eureka as
 `DiscoveryClient_<SERVICE>/<container-id>:<service>:<port>` (e.g.
 `DiscoveryClient_AUTH-SERVICE/c282eeee7dd4:auth-service:8081`) and Eureka
 returns a `204 No Content` registration status for each one.
+
+Compose health checks gate service startup on Eureka, application listeners,
+and gateway routing readiness. This prevents clients from sending login/API
+requests while the API Gateway has no registered service instances. The demo
+databases are in-memory H2 databases; recreating containers resets that
+in-memory data. Do not recreate an existing stack if its current in-memory
+records must be retained; the health checks apply on the next safe startup.
 
 ## What's not implemented (out of scope for the course project)
 

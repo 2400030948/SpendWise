@@ -1,0 +1,45 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  font-family: 'DM Sans', sans-serif;
+  color: #18231f;
+  background: #f5f6f2;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-optical-sizing: auto;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; min-height: 100vh; }
+button, input, select, textarea { font: inherit; }
+button { cursor: pointer; }
+
+@keyframes modal-in {
+  from { opacity: 0; transform: translateY(8px) scale(.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes slide-in {
+  from { transform: translateX(-12px); opacity: .8; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+.dark {
+  color-scheme: dark;
+  color: #edf2eb;
+  background: #121916;
+}
+
+.dark body { background: #121916; }
+
+@layer components {
+  .surface { @apply rounded-2xl border border-black/[.06] bg-white shadow-soft dark:border-white/[.08] dark:bg-[#1a231f]; }
+  .field { @apply w-full rounded-xl border border-black/10 bg-white px-3.5 py-3 text-sm text-ink outline-none transition placeholder:text-ink/35 focus:border-moss focus:ring-4 focus:ring-moss/10 dark:border-white/10 dark:bg-[#141c18] dark:text-[#edf2eb] dark:placeholder:text-white/30 dark:focus:border-lime dark:focus:ring-lime/10; }
+  .eyebrow { @apply text-[11px] font-bold uppercase tracking-[.15em] text-ink/45 dark:text-white/45; }
+}
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: rgba(99, 116, 105, .28); border-radius: 99px; }
