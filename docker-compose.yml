@@ -36,9 +36,10 @@ services:
     build:
       context: .
       dockerfile: category-service/Dockerfile
-    container_name: category-service
+    deploy:
+      replicas: 2
     ports:
-      - "8082:8082"
+      - "8082"
     environment:
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
     depends_on:
